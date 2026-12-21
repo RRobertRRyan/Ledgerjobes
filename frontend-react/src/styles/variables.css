@@ -1,0 +1,61 @@
+/* Tema Transjobes (mesmo visual do ERP EPI e Frota) */
+:root {
+  /* Verdes da marca */
+  --green-950: #0d3b21;
+  --green-900: #14512d;
+  --green-800: #1d6b3b;   /* sidebar */
+  --green-700: #17803f;
+  --green-600: #0a9447;   /* botões primários */
+  --green-500: #0aa651;   /* logo, destaques */
+  --green-100: #d7f0df;
+  --green-50: #ecf8f0;
+
+  /* Neutros */
+  --white: #ffffff;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;    /* fundo da área de conteúdo */
+  --gray-200: #e5e7eb;    /* bordas */
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-700: #374151;
+  --gray-900: #111827;
+
+  /* Papéis semânticos */
+  --color-bg: var(--gray-100);
+  --color-surface: var(--white);
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-500);
+  --color-border: var(--gray-200);
+  --color-primary: var(--green-600);
+  --color-primary-hover: var(--green-700);
+
+  /* Status */
+  --status-aprovada-bg: #dcfce7;
+  --status-aprovada-fg: #15803d;
+  --status-revisao-bg: #fef3c7;
+  --status-revisao-fg: #a16207;
+  --status-duplicada-bg: #ede9fe;
+  --status-duplicada-fg: #6d28d9;
+  --status-falha-bg: #fee2e2;
+  --status-falha-fg: #b91c1c;
+  --status-pendente-bg: #dbeafe;
+  --status-pendente-fg: #1d4ed8;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+
+  /* Tipografia */
+  --font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+
+  /* Forma */
+  --sidebar-width: 246px;
+  --topbar-height: 64px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 20px 40px rgba(17, 24, 39, 0.2);
+  --transition: 150ms ease;
+}

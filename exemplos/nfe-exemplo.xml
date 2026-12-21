@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe35241212345678000199550010000001231000001232" versao="4.00">
+<ide><dhEmi>2024-12-10T09:30:00-03:00</dhEmi></ide>
+<emit><CNPJ>12345678000199</CNPJ><xNome>Transportes Alfa Ltda</xNome></emit>
+<det nItem="1"><prod><xProd>Diesel S10</xProd><qCom>100.0000</qCom><vUnCom>6.1990</vUnCom><vProd>619.90</vProd></prod></det>
+<det nItem="2"><prod><xProd>Arla 32</xProd><qCom>2.0000</qCom><vUnCom>45.0000</vUnCom><vProd>90.00</vProd></prod></det>
+<total><ICMSTot><vNF>709.90</vNF></ICMSTot></total>
+</infNFe></NFe></nfeProc>

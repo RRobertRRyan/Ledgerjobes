@@ -1,0 +1,14 @@
+# Dependências e builds
+node_modules/
+dist/
+target/
+
+# Banco H2 local (dados de desenvolvimento)
+backend-java/data/
+
+# Logs e IDEs
+*.log
+.idea/
+.vscode/
+*.iml
+.DS_Store

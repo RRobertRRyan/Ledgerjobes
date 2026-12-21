@@ -1,0 +1,148 @@
+import { STATUS, abreviarChave, formatarCnpj, formatarData, formatarMoeda } from '../utils/fiscal.js';
+
+export default function InvoiceTable({
+  pagina,
+  carregando,
+  erro,
+  termo,
+  status,
+  selecionadoId,
+  onTermo,
+  onStatus,
+  onPagina,
+  onNova,
+  onVisualizar,
+  onExcluir,
+}) {
+  const notas = pagina?.content ?? [];
+  const numero = pagina?.number ?? pagina?.page?.number ?? 0;
+  const totalPaginas = pagina?.totalPages ?? pagina?.page?.totalPages ?? 0;
+  const totalItens = pagina?.totalElements ?? pagina?.page?.totalElements ?? 0;
+
+  return (
+    <section id="notas" className="card" aria-labelledby="tabela-titulo">
+      <div className="card-header">
+        <div>
+          <h2 id="tabela-titulo" className="card-title">Notas fiscais</h2>
+          <div className="card-subtitle">Pesquise por chave de acesso, CNPJ ou fornecedor.</div>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={onNova}>
+          + Nova nota
+        </button>
+      </div>
+
+      <div className="toolbar">
+        <div className="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            className="input"
+            placeholder="Buscar chave, CNPJ ou fornecedor…"
+            value={termo}
+            onChange={(e) => onTermo(e.target.value)}
+            aria-label="Pesquisar notas"
+          />
+        </div>
+      </div>
+
+      <div className="status-pills" role="group" aria-label="Filtrar por status">
+        {[['', 'Todos'], ...Object.entries(STATUS)].map(([valor, rotulo]) => (
+          <button
+            key={valor || 'todos'}
+            type="button"
+            className={`pill${status === valor ? ' active' : ''}`}
+            aria-pressed={status === valor}
+            onClick={() => onStatus(valor)}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+
+      <div className="table-wrap" aria-busy={carregando}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Fornecedor</th>
+              <th>CNPJ</th>
+              <th>Chave de acesso</th>
+              <th>Emissão</th>
+              <th className="num">Valor total</th>
+              <th>Status</th>
+              <th className="num">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {erro ? (
+              <tr>
+                <td colSpan={7} className="table-empty">{erro}</td>
+              </tr>
+            ) : notas.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="table-empty">
+                  {carregando
+                    ? 'Carregando notas…'
+                    : termo || status
+                      ? 'Nenhuma nota encontrada para os filtros aplicados.'
+                      : 'Nenhuma nota cadastrada ainda. Envie um arquivo para começar.'}
+                </td>
+              </tr>
+            ) : (
+              notas.map((nota) => (
+                <tr key={nota.id} className={nota.id === selecionadoId ? 'is-selected' : ''}>
+                  <td className="supplier">{nota.fornecedor || '—'}</td>
+                  <td className="mono">{formatarCnpj(nota.cnpjEmitente)}</td>
+                  <td className="mono" title={nota.chaveAcesso}>{abreviarChave(nota.chaveAcesso)}</td>
+                  <td>{formatarData(nota.dataEmissao)}</td>
+                  <td className="num">{formatarMoeda(nota.valorTotal)}</td>
+                  <td>
+                    <span className={`badge badge-${nota.status}`}>{STATUS[nota.status] ?? nota.status}</span>
+                  </td>
+                  <td>
+                    <div className="actions">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onVisualizar(nota)}>
+                        Visualizar
+                      </button>
+                      <button type="button" className="btn btn-ghost danger btn-sm" onClick={() => onExcluir(nota)}>
+                        Excluir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="pagination">
+        <span>
+          {totalItens === 0
+            ? '0 notas'
+            : `${totalItens.toLocaleString('pt-BR')} nota${totalItens === 1 ? '' : 's'} · página ${numero + 1} de ${Math.max(totalPaginas, 1)}`}
+        </span>
+        <div className="pagination-controls">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => onPagina(numero - 1)}
+            disabled={carregando || numero <= 0}
+          >
+            ‹ Anterior
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => onPagina(numero + 1)}
+            disabled={carregando || numero + 1 >= totalPaginas}
+          >
+            Próxima ›
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
