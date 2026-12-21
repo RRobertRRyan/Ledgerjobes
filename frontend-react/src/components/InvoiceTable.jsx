@@ -37,7 +37,7 @@ export default function InvoiceTable({
         <div className="header-actions">
           <button
             type="button"
-            className="btn btn-outline-green"
+            className="btn btn-export"
             onClick={onExportar}
             disabled={exportando || carregando}
             aria-busy={exportando}
@@ -46,12 +46,12 @@ export default function InvoiceTable({
             {exportando ? (
               <span className="spinner" aria-hidden="true" />
             ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 4v12M7 11l5 5 5-5" />
-                <path d="M4 20h16" />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3v12M7 10l5 5 5-5" />
+                <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
               </svg>
             )}
-            {exportando ? 'Gerando…' : 'Exportar .xlsx'}
+            {exportando ? 'Gerando…' : 'Exportar Excel'}
           </button>
           <button type="button" className="btn btn-primary" onClick={onNova}>
             + Nova nota
