@@ -893,6 +893,29 @@ select {
   justify-content: flex-end;
 }
 
+.action-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--gray-700);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.action-icon:hover {
+  background: var(--gray-100);
+  color: var(--green-700);
+}
+
+.action-icon.danger:hover {
+  background: #fef2f2;
+  color: var(--danger);
+}
+
 .table-empty {
   padding: 40px 16px;
   text-align: center;

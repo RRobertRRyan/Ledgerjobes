@@ -103,11 +103,28 @@ export default function InvoiceTable({
                   </td>
                   <td>
                     <div className="actions">
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onVisualizar(nota)}>
-                        Visualizar
+                      <button
+                        type="button"
+                        className="action-icon"
+                        onClick={() => onVisualizar(nota)}
+                        title="Visualizar / editar"
+                        aria-label={`Visualizar nota de ${nota.fornecedor || 'fornecedor não informado'}`}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                          <path d="m14.5 5.5 3 3" />
+                        </svg>
                       </button>
-                      <button type="button" className="btn btn-ghost danger btn-sm" onClick={() => onExcluir(nota)}>
-                        Excluir
+                      <button
+                        type="button"
+                        className="action-icon danger"
+                        onClick={() => onExcluir(nota)}
+                        title="Excluir"
+                        aria-label={`Excluir nota de ${nota.fornecedor || 'fornecedor não informado'}`}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+                        </svg>
                       </button>
                     </div>
                   </td>
