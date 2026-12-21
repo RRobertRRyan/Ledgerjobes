@@ -37,7 +37,7 @@ cd backend-java
 mvn spring-boot:run
 ```
 
-O banco H2 é criado em `backend-java/data/`. Console: http://localhost:8080/h2-console
+O banco H2 é criado em `backend-java/data/`. Para abrir o console web do banco, rode com `H2_CONSOLE=true` e acesse http://localhost:8080/h2-console
 
 ### Frontend (porta 5173)
 
@@ -77,3 +77,31 @@ Nesse caso, ajuste também `server.port` em `backend-java/src/main/resources/app
 ## Teste rápido
 
 Com os dois servidores rodando, arraste `exemplos/nfe-exemplo.xml` para a área de upload. A nota aparece como **Pendente**, com 2 itens. Clique em **Salvar nota** e ela passa a **Aprovada**. Enviar o mesmo arquivo de novo mostra **Duplicada**.
+
+## Publicação (deploy)
+
+A Vercel hospeda só o **frontend** (arquivos estáticos). O **backend** Spring Boot precisa de um serviço que rode Java, como o [Render](https://render.com) ou o [Railway](https://railway.app). O `backend-java/Dockerfile` serve para os dois.
+
+### 1. Backend (exemplo no Render)
+
+1. **New → Web Service**, conecte o repositório do GitHub.
+2. **Root Directory:** `backend-java` · **Runtime/Language:** Docker.
+3. Em **Environment**, adicione `CORS_ALLOWED_ORIGINS` = `https://ledgerjobes.vercel.app` (o endereço do frontend; vários separados por vírgula).
+4. Crie o serviço e anote a URL gerada, ex.: `https://ledgerjobes-api.onrender.com`.
+
+### 2. Frontend (Vercel)
+
+1. Em **Settings → Environment Variables**, adicione `VITE_API_URL` = `https://ledgerjobes-api.onrender.com/api`.
+2. Faça um **Redeploy**: a variável só é aplicada num build novo.
+
+### Variáveis de ambiente
+
+| Variável | Onde | Padrão | Para quê |
+|---|---|---|---|
+| `PORT` | backend | `8080` | Porta HTTP (definida automaticamente pelo serviço de hospedagem) |
+| `CORS_ALLOWED_ORIGINS` | backend | `http://localhost:*,http://127.0.0.1:*` | Endereços do frontend autorizados a chamar a API |
+| `H2_CONSOLE` | backend | `false` | `true` liga o console web do banco (só para uso local) |
+| `VITE_API_URL` | frontend | `/api` | Endereço da API usado pelo navegador |
+| `BACKEND_URL` | frontend (dev) | `http://localhost:8080` | Destino do proxy do Vite em desenvolvimento |
+
+> **Atenção:** o banco H2 grava em arquivo dentro do container. Nos planos gratuitos o disco é apagado a cada reinício ou deploy, e as notas se perdem. Para uso real, use um disco persistente ou troque para PostgreSQL.
