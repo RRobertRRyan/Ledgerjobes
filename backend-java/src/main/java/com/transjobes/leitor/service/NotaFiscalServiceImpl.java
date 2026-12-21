@@ -29,44 +29,56 @@ import org.w3c.dom.NodeList;
 
 @Service
 public class NotaFiscalServiceImpl implements NotaFiscalService {
+    private static final int TAMANHO_MAXIMO_JOB_OS = 40;
+
     private final NotaFiscalRepository repository;
     private final ValidadorFiscal validador;
+    private final GuardaArquivoOriginalService guarda;
 
-    public NotaFiscalServiceImpl(NotaFiscalRepository repository, ValidadorFiscal validador) {
+    public NotaFiscalServiceImpl(NotaFiscalRepository repository, ValidadorFiscal validador,
+                                 GuardaArquivoOriginalService guarda) {
         this.repository = repository;
         this.validador = validador;
+        this.guarda = guarda;
     }
 
     @Override
     @Transactional
-    public NotaFiscal salvar(NotaFiscal nota) {
-        validarChaveDuplicada(nota.getChaveAcesso(), null);
+    public NotaFiscal salvar(String tenantId, NotaFiscal nota) {
+        validarChaveDuplicada(tenantId, nota.getChaveAcesso(), null);
         validador.validar(nota);
+        if (nota.getArquivoSha256() != null && !guarda.existe(tenantId, nota.getArquivoSha256())) {
+            throw new NotaInvalidaException("O arquivo original informado não está na guarda desta empresa.");
+        }
+        nota.setId(null);
+        nota.setTenantId(tenantId);
+        nota.setJobOs(normalizarJobOs(nota.getJobOs()));
         nota.setStatus(StatusProcessamento.APROVADA);
         return repository.save(nota);
     }
 
     @Override
     @Transactional
-    public NotaFiscal atualizar(Long id, NotaFiscal nota) {
-        NotaFiscal existente = buscarPorId(id);
-        validarChaveDuplicada(nota.getChaveAcesso(), id);
+    public NotaFiscal atualizar(String tenantId, Long id, NotaFiscal nota) {
+        NotaFiscal existente = buscarPorId(tenantId, id);
+        validarChaveDuplicada(tenantId, nota.getChaveAcesso(), id);
         validador.validar(nota);
         existente.setChaveAcesso(nota.getChaveAcesso());
         existente.setCnpjEmitente(nota.getCnpjEmitente());
         existente.setFornecedor(nota.getFornecedor());
         existente.setValorTotal(nota.getValorTotal());
         existente.setDataEmissao(nota.getDataEmissao());
-        existente.setArquivoNome(nota.getArquivoNome());
+        existente.setJobOs(normalizarJobOs(nota.getJobOs()));
         existente.setItens(nota.getItens());
         existente.setStatus(StatusProcessamento.APROVADA);
+        // arquivoNome, arquivoSha256 e eventoFiscal vêm do arquivo original e não mudam na edição.
         return repository.save(existente);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public NotaFiscal buscarPorId(Long id) {
-        NotaFiscal nota = repository.findById(id)
+    public NotaFiscal buscarPorId(String tenantId, Long id) {
+        NotaFiscal nota = repository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new NotaInvalidaException("Nota fiscal não encontrada: " + id));
         // Carrega os itens (LAZY) dentro da transação: open-in-view está desligado.
         Hibernate.initialize(nota.getItens());
@@ -75,12 +87,16 @@ public class NotaFiscalServiceImpl implements NotaFiscalService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<NotaFiscal> pesquisar(String termo, StatusProcessamento status, int pagina, int tamanho) {
+    public Page<NotaFiscal> pesquisar(String tenantId, String termo, StatusProcessamento status,
+                                      LocalDate dataInicio, LocalDate dataFim, int pagina, int tamanho) {
         if (pagina < 0 || tamanho < 1 || tamanho > 100) {
             throw new IllegalArgumentException("A página deve ser não negativa e o tamanho deve estar entre 1 e 100.");
         }
+        if (dataInicio != null && dataFim != null && dataInicio.isAfter(dataFim)) {
+            throw new IllegalArgumentException("A data inicial não pode ser posterior à data final.");
+        }
         String termoNormalizado = termo == null || termo.isBlank() ? null : termo.trim();
-        Page<NotaFiscal> resultado = repository.pesquisar(termoNormalizado, status,
+        Page<NotaFiscal> resultado = repository.pesquisar(tenantId, termoNormalizado, status, dataInicio, dataFim,
                 PageRequest.of(pagina, tamanho, Sort.by(Sort.Direction.DESC, "id")));
         resultado.forEach(nota -> Hibernate.initialize(nota.getItens()));
         return resultado;
@@ -88,46 +104,51 @@ public class NotaFiscalServiceImpl implements NotaFiscalService {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<String, Object> resumo() {
-        long total = repository.count();
-        long processadas = repository.countByStatus(StatusProcessamento.APROVADA);
-        long revisao = repository.countByStatus(StatusProcessamento.REVISAO_HUMANA);
+    public Map<String, Object> resumo(String tenantId) {
+        long total = repository.countByTenantId(tenantId);
+        long processadas = repository.countByTenantIdAndStatus(tenantId, StatusProcessamento.APROVADA);
+        long revisao = repository.countByTenantIdAndStatus(tenantId, StatusProcessamento.REVISAO_HUMANA);
         return Map.of("totalNotas", total, "processadas", processadas,
-                "emRevisao", revisao, "valorTotal", repository.somarValoresTotais());
+                "emRevisao", revisao, "valorTotal", repository.somarValoresTotais(tenantId));
     }
 
     @Override
     @Transactional
-    public void excluir(Long id) {
-        if (!repository.existsById(id)) {
+    public void excluir(String tenantId, Long id) {
+        if (!repository.existsByIdAndTenantId(id, tenantId)) {
             throw new NotaInvalidaException("Nota fiscal não encontrada: " + id);
         }
+        // Exclui só o registro da nota: o arquivo original continua na guarda imutável.
         repository.deleteById(id);
     }
 
     @Override
-    public NotaFiscal processarArquivo(String nomeArquivo, String contentType, byte[] conteudo) {
+    public NotaFiscal processarArquivo(String tenantId, String nomeArquivo, String contentType, byte[] conteudo) {
         if (conteudo == null || conteudo.length == 0) {
             throw new NotaInvalidaException("O arquivo enviado está vazio.");
         }
         String nome = nomeArquivo == null ? "arquivo" : nomeArquivo;
         String extensao = nome.toLowerCase(Locale.ROOT);
+        NotaFiscal nota;
         if (extensao.endsWith(".xml") || (contentType != null && contentType.contains("xml"))) {
-            return classificar(lerXmlNfe(nome, conteudo));
+            nota = lerXmlNfe(nome, conteudo);
+        } else if (extensao.endsWith(".pdf") || extensao.matches(".*\\.(png|jpe?g|webp|tiff?)$")) {
+            nota = lerDocumentoDigitalizado(nome, conteudo);
+        } else {
+            throw new NotaInvalidaException("Formato não suportado. Envie um XML, PDF ou imagem.");
         }
-        if (extensao.endsWith(".pdf") || extensao.matches(".*\\.(png|jpe?g|webp|tiff?)$")) {
-            return classificar(lerDocumentoDigitalizado(nome, conteudo));
-        }
-        throw new NotaInvalidaException("Formato não suportado. Envie um XML, PDF ou imagem.");
+        // Só guarda depois de confirmar que o formato é aceito e o conteúdo pôde ser lido.
+        nota.setArquivoSha256(guarda.guardar(tenantId, nome, contentType, conteudo).getSha256());
+        return classificar(tenantId, nota);
     }
 
     /**
      * Define o status da nota lida (ainda não salva): DUPLICADA se a chave já existe,
      * PENDENTE se passou em todas as validações fiscais, REVISAO_HUMANA caso contrário.
      */
-    private NotaFiscal classificar(NotaFiscal nota) {
+    private NotaFiscal classificar(String tenantId, NotaFiscal nota) {
         String chave = nota.getChaveAcesso();
-        if (chave != null && repository.findByChaveAcesso(chave).isPresent()) {
+        if (chave != null && repository.findByTenantIdAndChaveAcesso(tenantId, chave).isPresent()) {
             nota.setStatus(StatusProcessamento.DUPLICADA);
             nota.addAlerta("Já existe uma nota cadastrada com esta chave de acesso.");
             return nota;
@@ -216,6 +237,7 @@ public class NotaFiscalServiceImpl implements NotaFiscalService {
             if (total != null) {
                 nota.setValorTotal(decimal(texto(total, "vNF")));
             }
+            nota.setEventoFiscal(lerProtocolo(raiz));
 
             NodeList detalhes = infNfe.getElementsByTagNameNS("*", "det");
             for (int i = 0; i < detalhes.getLength(); i++) {
@@ -241,9 +263,32 @@ public class NotaFiscalServiceImpl implements NotaFiscalService {
         }
     }
 
-    private void validarChaveDuplicada(String chave, Long idIgnorado) {
+    /** Situação na SEFAZ a partir do protocolo de autorização (protNFe/infProt), se o XML o tiver. */
+    private String lerProtocolo(Element raiz) {
+        Element infProt = primeiroElemento(raiz, "infProt");
+        if (infProt == null) {
+            return null;
+        }
+        String codigo = texto(infProt, "cStat");
+        String motivo = texto(infProt, "xMotivo");
+        String descricao = (codigo + " - " + motivo).replaceAll("^ - | - $", "").trim();
+        return descricao.isEmpty() ? null : descricao.substring(0, Math.min(descricao.length(), 160));
+    }
+
+    private String normalizarJobOs(String jobOs) {
+        if (jobOs == null || jobOs.isBlank()) {
+            return null;
+        }
+        String valor = jobOs.trim();
+        if (valor.length() > TAMANHO_MAXIMO_JOB_OS) {
+            throw new NotaInvalidaException("O Job/OS pode ter no máximo " + TAMANHO_MAXIMO_JOB_OS + " caracteres.");
+        }
+        return valor;
+    }
+
+    private void validarChaveDuplicada(String tenantId, String chave, Long idIgnorado) {
         if (chave != null) {
-            repository.findByChaveAcesso(chave).ifPresent(nota -> {
+            repository.findByTenantIdAndChaveAcesso(tenantId, chave).ifPresent(nota -> {
                 if (!nota.getId().equals(idIgnorado)) {
                     throw new NotaInvalidaException("Já existe uma nota cadastrada com esta chave de acesso.");
                 }

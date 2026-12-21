@@ -85,6 +85,11 @@ export default function InvoicePreview({ rascunho, editavel, salvando, onChange,
           </h2>
           <div className="card-subtitle">
             {rascunho.arquivoNome ? `Arquivo: ${rascunho.arquivoNome}` : novo ? 'Cadastro manual' : 'Sem arquivo de origem'}
+            {rascunho.arquivoSha256 && (
+              <span className="hash-ref" title={`SHA-256: ${rascunho.arquivoSha256}`}>
+                {' · '}Original guardado · SHA-256 {rascunho.arquivoSha256.slice(0, 12)}…
+              </span>
+            )}
           </div>
         </div>
         <span className={`badge badge-${rascunho.status}`}>{STATUS[rascunho.status] ?? rascunho.status}</span>
@@ -175,6 +180,23 @@ export default function InvoicePreview({ rascunho, editavel, salvando, onChange,
             />
             <div className="field-msg error">{mostrar('valorTotal')}</div>
           </div>
+
+          <div className="field">
+            <label htmlFor="f-job">Job / OS (opcional)</label>
+            <input
+              id="f-job"
+              className="input"
+              maxLength={40}
+              placeholder="Ex.: OS-2026-0042"
+              value={rascunho.jobOs}
+              onChange={(e) => atualizar('jobOs', e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <span className="label">Evento fiscal (SEFAZ)</span>
+            <div className="read-value">{rascunho.eventoFiscal || 'Não informado no arquivo'}</div>
+          </div>
         </div>
       ) : (
         <div className="form-grid">
@@ -199,6 +221,14 @@ export default function InvoicePreview({ rascunho, editavel, salvando, onChange,
             <div className="read-value num" style={{ justifyContent: 'flex-end', fontWeight: 700 }}>
               {formatarMoeda(rascunho.valorTotal)}
             </div>
+          </div>
+          <div className="field">
+            <span className="label">Job / OS</span>
+            <div className="read-value">{rascunho.jobOs || '—'}</div>
+          </div>
+          <div className="field">
+            <span className="label">Evento fiscal (SEFAZ)</span>
+            <div className="read-value">{rascunho.eventoFiscal || 'Não informado no arquivo'}</div>
           </div>
         </div>
       )}

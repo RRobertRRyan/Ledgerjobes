@@ -7,6 +7,7 @@ import InvoicePreview from './components/InvoicePreview.jsx';
 import InvoiceTable from './components/InvoiceTable.jsx';
 import ModalConfirmacao from './components/ModalConfirmacao.jsx';
 import { api } from './services/api.js';
+import { exportarNotasExcel } from './services/exportService.js';
 import {
   STATUS,
   abreviarChave,
@@ -42,6 +43,12 @@ export default function App() {
   const [erroLista, setErroLista] = useState('');
   const [termo, setTermo] = useState('');
   const [status, setStatus] = useState('');
+  const [dataInicio, setDataInicio] = useState('');
+  const [dataFim, setDataFim] = useState('');
+
+  // Exportação
+  const [incluirItens, setIncluirItens] = useState(true);
+  const [exportando, setExportando] = useState(false);
   const [numPagina, setNumPagina] = useState(0);
   const [versaoLista, setVersaoLista] = useState(0);
   const termoPesquisa = useDebounce(termo);
@@ -87,13 +94,13 @@ export default function App() {
   // Volta à primeira página quando os filtros mudam.
   useEffect(() => {
     setNumPagina(0);
-  }, [termoPesquisa, status]);
+  }, [termoPesquisa, status, dataInicio, dataFim]);
 
   useEffect(() => {
     let cancelado = false;
     setCarregando(true);
     api
-      .pesquisar({ termo: termoPesquisa, status, pagina: numPagina, tamanho: TAMANHO_PAGINA })
+      .pesquisar({ termo: termoPesquisa, status, dataInicio, dataFim, pagina: numPagina, tamanho: TAMANHO_PAGINA })
       .then((dados) => {
         if (cancelado) return;
         setPagina(dados);
@@ -109,7 +116,7 @@ export default function App() {
     return () => {
       cancelado = true;
     };
-  }, [termoPesquisa, status, numPagina, versaoLista]);
+  }, [termoPesquisa, status, dataInicio, dataFim, numPagina, versaoLista]);
 
   const abrirRascunho = (nota, podeEditar) => {
     setRascunho(notaParaRascunho(nota));
@@ -155,6 +162,29 @@ export default function App() {
   };
 
   const fecharModal = useCallback(() => setModal(null), []);
+
+  // ---------- Exportação .xlsx ----------
+  const aoExportar = async () => {
+    if (dataInicio && dataFim && dataInicio > dataFim) {
+      notificar('A data inicial não pode ser posterior à data final.', 'error');
+      return;
+    }
+    setExportando(true);
+    try {
+      // Usa os filtros aplicados na tabela (o termo sem esperar o debounce).
+      const resultado = await exportarNotasExcel({ termo, status, dataInicio, dataFim, incluirItens });
+      if (resultado.vazio) {
+        notificar('Nenhuma nota encontrada com os filtros atuais: nada para exportar.', 'info');
+      } else {
+        notificar(`${resultado.total} nota(s) exportada(s) em ${resultado.nomeArquivo}.`, 'success');
+      }
+    } catch (erro) {
+      const prefixo = { 403: 'Acesso negado: ', 413: 'Limite excedido: ' }[erro.status] ?? '';
+      notificar(prefixo + erro.message, 'error');
+    } finally {
+      setExportando(false);
+    }
+  };
 
   const confirmarSalvar = async () => {
     setProcessandoModal(true);
@@ -242,6 +272,14 @@ export default function App() {
           selecionadoId={rascunho?.id}
           onTermo={setTermo}
           onStatus={setStatus}
+          dataInicio={dataInicio}
+          dataFim={dataFim}
+          onDataInicio={setDataInicio}
+          onDataFim={setDataFim}
+          incluirItens={incluirItens}
+          onIncluirItens={setIncluirItens}
+          exportando={exportando}
+          onExportar={aoExportar}
           onPagina={setNumPagina}
           onNova={aoNovaNota}
           onVisualizar={aoVisualizar}

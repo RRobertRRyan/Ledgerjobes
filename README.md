@@ -16,7 +16,14 @@ Sistema para upload, leitura, validação e gestão de notas fiscais (NF-e).
   - quantidade × valor unitário = total do item
   - soma dos itens = valor total da nota (`BigDecimal`)
 - Status: Pendente, Aprovada, Em Revisão, Duplicada e Falha
-- CRUD completo: cadastrar, editar, pesquisar (chave, CNPJ ou fornecedor), filtrar por status, paginar, visualizar e excluir (com confirmação)
+- CRUD completo: cadastrar, editar, pesquisar (chave, CNPJ ou fornecedor), filtrar por status e período, paginar, visualizar e excluir (com confirmação)
+- **Guarda imutável do arquivo original:** todo XML/PDF/imagem enviado é gravado em `backend-java/guarda-originais/<tenant>/`, somente leitura e identificado pelo SHA-256. Excluir uma nota não apaga o original
+- **Exportação para Excel (.xlsx)** com os filtros da tabela, gerada em streaming (Apache POI `SXSSFWorkbook`):
+  - `Resumo_Notas`: chave, CNPJ, razão social, emissão, valor, status, evento fiscal (SEFAZ), Job/OS, erros, se tem XML original e hash SHA-256
+  - `Itens_Notas` (opcional): itens ligados por `ID Nota` e chave de acesso
+  - `Auditoria_Exportacao`: filtros, data/hora, totais e aviso de que o Excel não substitui o XML fiscal
+  - chave, CNPJ e hash como texto; valores como número; datas como data; textos protegidos contra *formula injection*
+- **Isolamento por empresa (tenant), perfil e auditoria:** todas as consultas filtram por `tenant_id`; exportar exige perfil `ADMIN` ou `FINANCEIRO`; cada exportação (ou tentativa negada) gera um log `AUDITORIA` com tenant, usuário, filtros, quantidade e horário
 
 ## Estrutura
 
@@ -72,7 +79,14 @@ Nesse caso, ajuste também `server.port` em `backend-java/src/main/resources/app
 | `GET` | `/api/notas` · `/api/notas/pesquisa` | Pesquisa paginada (`termo`, `status`, `pagina`, `tamanho`) |
 | `GET` | `/api/notas/{id}` | Detalhes de uma nota |
 | `GET` | `/api/notas/resumo` | Totais para os cards do painel |
-| `DELETE` | `/api/notas/{id}` | Exclui uma nota |
+| `DELETE` | `/api/notas/{id}` | Exclui uma nota (o arquivo original continua guardado) |
+| `GET` | `/api/notas/exportar` | Baixa o .xlsx (`busca`, `status`, `dataInicio`, `dataFim`, `incluirItens`). Respostas: 200 arquivo · 204 nada encontrado · 400 filtro inválido · 403 perfil sem permissão · 413 acima do limite |
+
+### Contexto da requisição (tenant, usuário e perfil)
+
+Toda rota lê os cabeçalhos `X-Tenant-Id`, `X-Usuario-Id` e `X-Perfil`. Sem eles, valem `TENANT_PADRAO` e `PERFIL_PADRAO`. O frontend envia os valores de `VITE_TENANT_ID`, `VITE_USUARIO_ID` e `VITE_PERFIL`.
+
+> ⚠️ **Ainda não há autenticação.** Esses cabeçalhos são enviados pelo próprio cliente e podem ser alterados por quem chama a API. Eles já organizam o isolamento por empresa e a regra de permissão, mas só viram proteção real quando forem preenchidos a partir de um login (ex.: Spring Security + JWT), trocando apenas a classe `ContextoUsuarioResolver`.
 
 ## Teste rápido
 
@@ -101,7 +115,13 @@ A Vercel hospeda só o **frontend** (arquivos estáticos). O **backend** Spring 
 | `PORT` | backend | `8080` | Porta HTTP (definida automaticamente pelo serviço de hospedagem) |
 | `CORS_ALLOWED_ORIGINS` | backend | `http://localhost:*,http://127.0.0.1:*` | Endereços do frontend autorizados a chamar a API |
 | `H2_CONSOLE` | backend | `false` | `true` liga o console web do banco (só para uso local) |
+| `TENANT_PADRAO` | backend | `transjobes` | Tenant usado quando não vem o cabeçalho `X-Tenant-Id` |
+| `PERFIL_PADRAO` | backend | `OPERADOR` | Perfil usado quando não vem o cabeçalho `X-Perfil` |
+| `GUARDA_DIRETORIO` | backend | `./guarda-originais` | Pasta da guarda imutável dos arquivos originais |
+| `EXPORTACAO_LIMITE_LINHAS` | backend | `50000` | Máximo de notas por exportação (acima disso: 413) |
+| `EXPORTACAO_PERFIS` | backend | `ADMIN,FINANCEIRO` | Perfis que podem exportar (os demais recebem 403) |
+| `VITE_TENANT_ID` / `VITE_USUARIO_ID` / `VITE_PERFIL` | frontend | `transjobes` / `usuario-local` / `FINANCEIRO` | Contexto enviado nos cabeçalhos |
 | `VITE_API_URL` | frontend | `/api` | Endereço da API usado pelo navegador |
 | `BACKEND_URL` | frontend (dev) | `http://localhost:8080` | Destino do proxy do Vite em desenvolvimento |
 
-> **Atenção:** o banco H2 grava em arquivo dentro do container. Nos planos gratuitos o disco é apagado a cada reinício ou deploy, e as notas se perdem. Para uso real, use um disco persistente ou troque para PostgreSQL.
+> **Atenção:** o banco H2 e a guarda de originais gravam em disco dentro do container. Nos planos gratuitos o disco é apagado a cada reinício ou deploy, e as notas se perdem. Para uso real, use um disco persistente ou troque para PostgreSQL.

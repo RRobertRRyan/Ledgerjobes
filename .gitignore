@@ -6,6 +6,9 @@ target/
 # Banco H2 local (dados de desenvolvimento)
 backend-java/data/
 
+# Guarda de arquivos originais (dados reais, nunca versionar)
+backend-java/guarda-originais/
+
 # Logs e IDEs
 *.log
 .idea/

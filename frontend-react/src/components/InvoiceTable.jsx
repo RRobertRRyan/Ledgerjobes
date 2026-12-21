@@ -6,9 +6,17 @@ export default function InvoiceTable({
   erro,
   termo,
   status,
+  dataInicio,
+  dataFim,
   selecionadoId,
+  exportando,
+  incluirItens,
   onTermo,
   onStatus,
+  onDataInicio,
+  onDataFim,
+  onIncluirItens,
+  onExportar,
   onPagina,
   onNova,
   onVisualizar,
@@ -26,9 +34,29 @@ export default function InvoiceTable({
           <h2 id="tabela-titulo" className="card-title">Notas fiscais</h2>
           <div className="card-subtitle">Pesquise por chave de acesso, CNPJ ou fornecedor.</div>
         </div>
-        <button type="button" className="btn btn-primary" onClick={onNova}>
-          + Nova nota
-        </button>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn btn-outline-green"
+            onClick={onExportar}
+            disabled={exportando || carregando}
+            aria-busy={exportando}
+            title="Exporta as notas com os filtros aplicados abaixo"
+          >
+            {exportando ? (
+              <span className="spinner" aria-hidden="true" />
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 4v12M7 11l5 5 5-5" />
+                <path d="M4 20h16" />
+              </svg>
+            )}
+            {exportando ? 'Gerando…' : 'Exportar .xlsx'}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onNova}>
+            + Nova nota
+          </button>
+        </div>
       </div>
 
       <div className="toolbar">
@@ -46,6 +74,28 @@ export default function InvoiceTable({
             aria-label="Pesquisar notas"
           />
         </div>
+        <label className="date-filter">
+          <span>De</span>
+          <input
+            type="date"
+            className="input"
+            value={dataInicio}
+            max={dataFim || undefined}
+            onChange={(e) => onDataInicio(e.target.value)}
+            aria-label="Data de emissão inicial"
+          />
+        </label>
+        <label className="date-filter">
+          <span>Até</span>
+          <input
+            type="date"
+            className="input"
+            value={dataFim}
+            min={dataInicio || undefined}
+            onChange={(e) => onDataFim(e.target.value)}
+            aria-label="Data de emissão final"
+          />
+        </label>
       </div>
 
       <div className="status-pills" role="group" aria-label="Filtrar por status">
@@ -60,6 +110,16 @@ export default function InvoiceTable({
             {rotulo}
           </button>
         ))}
+      </div>
+
+      <div className="export-bar">
+        <label className="checkbox">
+          <input type="checkbox" checked={incluirItens} onChange={(e) => onIncluirItens(e.target.checked)} />
+          Incluir aba de itens na exportação
+        </label>
+        <span className="export-note">
+          O Excel é só para conferência: o arquivo original (XML/PDF/imagem) continua guardado e é referenciado pelo hash SHA-256.
+        </span>
       </div>
 
       <div className="table-wrap" aria-busy={carregando}>
@@ -85,7 +145,7 @@ export default function InvoiceTable({
                 <td colSpan={7} className="table-empty">
                   {carregando
                     ? 'Carregando notas…'
-                    : termo || status
+                    : termo || status || dataInicio || dataFim
                       ? 'Nenhuma nota encontrada para os filtros aplicados.'
                       : 'Nenhuma nota cadastrada ainda. Envie um arquivo para começar.'}
                 </td>

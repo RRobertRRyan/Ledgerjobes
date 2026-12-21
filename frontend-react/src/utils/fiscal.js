@@ -171,6 +171,9 @@ export function notaParaRascunho(nota) {
     dataEmissao: texto(nota?.dataEmissao).slice(0, 10),
     valorTotal: texto(nota?.valorTotal),
     arquivoNome: nota?.arquivoNome ?? null,
+    arquivoSha256: nota?.arquivoSha256 ?? null,
+    eventoFiscal: nota?.eventoFiscal ?? null,
+    jobOs: texto(nota?.jobOs),
     status: nota?.status ?? 'PENDENTE',
     alertas: nota?.alertas ?? [],
     itens: (nota?.itens ?? []).map((item) => ({
@@ -191,6 +194,8 @@ export function rascunhoParaPayload(r) {
     dataEmissao: r.dataEmissao,
     valorTotal: normalizarDecimal(r.valorTotal),
     arquivoNome: r.arquivoNome,
+    arquivoSha256: r.arquivoSha256,
+    jobOs: r.jobOs?.trim() || null,
     itens: r.itens.map((item) => ({
       descricao: item.descricao.trim(),
       quantidade: normalizarDecimal(item.quantidade),

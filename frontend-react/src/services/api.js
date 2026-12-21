@@ -1,10 +1,26 @@
 // Cliente HTTP (fetch) para o backend Spring Boot.
-const BASE_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
+
+/**
+ * Contexto enviado em toda requisição (empresa, usuário e perfil).
+ * Sem login, vem das variáveis VITE_TENANT_ID, VITE_USUARIO_ID e VITE_PERFIL.
+ * Quando houver autenticação, troque por dados do usuário logado / token.
+ */
+export function cabecalhosSessao() {
+  return {
+    'X-Tenant-Id': import.meta.env.VITE_TENANT_ID ?? 'transjobes',
+    'X-Usuario-Id': import.meta.env.VITE_USUARIO_ID ?? 'usuario-local',
+    'X-Perfil': import.meta.env.VITE_PERFIL ?? 'FINANCEIRO',
+  };
+}
 
 async function requisitar(caminho, opcoes = {}) {
   let resposta;
   try {
-    resposta = await fetch(`${BASE_URL}${caminho}`, opcoes);
+    resposta = await fetch(`${BASE_URL}${caminho}`, {
+      ...opcoes,
+      headers: { ...cabecalhosSessao(), ...opcoes.headers },
+    });
   } catch {
     throw new Error('Não foi possível conectar ao servidor. Verifique se o backend está em execução.');
   }
@@ -25,9 +41,11 @@ const json = (metodo, dados) => ({
 });
 
 export const api = {
-  pesquisar: ({ termo = '', status = '', pagina = 0, tamanho = 10 } = {}) => {
+  pesquisar: ({ termo = '', status = '', dataInicio = '', dataFim = '', pagina = 0, tamanho = 10 } = {}) => {
     const params = new URLSearchParams({ termo, pagina, tamanho });
     if (status) params.set('status', status);
+    if (dataInicio) params.set('dataInicio', dataInicio);
+    if (dataFim) params.set('dataFim', dataFim);
     return requisitar(`/notas/pesquisa?${params}`);
   },
   resumo: () => requisitar('/notas/resumo'),
