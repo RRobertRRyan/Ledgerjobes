@@ -148,7 +148,9 @@ public class ExportacaoExcelService {
                                 .filter(Objects::nonNull).collect(Collectors.toSet()));
 
                 for (NotaFiscal nota : lote) {
-                    escreverResumo(resumo.createRow(linhaResumo++), nota, originais.get(nota.getArquivoSha256()), estilos);
+                    // Nota digitada sem arquivo: sem hash (Map.of().get(null) lançaria NPE).
+                    ArquivoOriginal original = nota.getArquivoSha256() == null ? null : originais.get(nota.getArquivoSha256());
+                    escreverResumo(resumo.createRow(linhaResumo++), nota, original, estilos);
                     totalNotas++;
                     if (itens != null) {
                         List<ItemNota> itensNota = nota.getItens();

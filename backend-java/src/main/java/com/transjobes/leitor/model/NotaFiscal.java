@@ -2,6 +2,7 @@ package com.transjobes.leitor.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -27,6 +28,8 @@ import java.util.List;
 public class NotaFiscal {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // O cliente nunca escolhe qual linha do banco é gravada (evita IDOR/merge de itens de outro tenant).
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
 
     /** Empresa (tenant) dona da nota. Definido pelo servidor, nunca pelo cliente. */

@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -80,6 +81,25 @@ public class GuardaArquivoOriginalServiceImpl implements GuardaArquivoOriginalSe
     @Transactional(readOnly = true)
     public boolean existe(String tenantId, String sha256) {
         return sha256 != null && repository.existsByTenantIdAndSha256(tenantId, sha256);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ArquivoOriginal> buscar(String tenantId, String sha256) {
+        return sha256 == null ? Optional.empty() : repository.findByTenantIdAndSha256(tenantId, sha256);
+    }
+
+    @Override
+    public byte[] ler(ArquivoOriginal arquivo) {
+        Path caminho = diretorioBase.resolve(arquivo.getCaminhoRelativo()).normalize();
+        if (!caminho.startsWith(diretorioBase)) {
+            throw new IllegalStateException("Caminho de armazenamento inválido.");
+        }
+        try {
+            return Files.readAllBytes(caminho);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Falha ao ler o arquivo original.", exception);
+        }
     }
 
     @Override

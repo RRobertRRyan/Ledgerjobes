@@ -27,6 +27,7 @@ public interface NotaFiscalRepository extends JpaRepository<NotaFiscal, Long> {
     Optional<NotaFiscal> findByIdAndTenantId(Long id, String tenantId);
     Optional<NotaFiscal> findByTenantIdAndChaveAcesso(String tenantId, String chaveAcesso);
     boolean existsByIdAndTenantId(Long id, String tenantId);
+    boolean existsByTenantIdAndArquivoSha256(String tenantId, String arquivoSha256);
     long countByTenantId(String tenantId);
     long countByTenantIdAndStatus(String tenantId, StatusProcessamento status);
 
